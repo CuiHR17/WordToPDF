@@ -33,8 +33,8 @@ class Slot:IDisposable {
     }
     string Read(Stopwatch clock,int seconds){
         var read=child.StandardOutput.ReadLineAsync();
-        if(!read.Wait(Math.Max(1,seconds*1000-(int)clock.ElapsedMilliseconds),
-                      token))throw new TimeoutException("处理超时");
+        int wait=seconds==0 ? System.Threading.Timeout.Infinite : (int)Math.Max(0L,seconds*1000L-clock.ElapsedMilliseconds);
+        if(!read.Wait(wait,token))throw new TimeoutException("处理超时");
         string line=read.Result;
         if(line==null)throw new IOException("转换进程意外退出");
         if(line.StartsWith("ERR "))throw new Exception(Worker.Decode(line.Substring(4)));
@@ -123,7 +123,7 @@ class Engine {
     public bool Headings=true,Overwrite=false;
 
     public Action<Job> Notify;
-    const int Timeout=600;
+    public int TimeoutSeconds=3600; // Zero waits until completion or manual cancellation.
     public void Plan(List<Job> jobs){
         foreach(var j in jobs){
             j.Clock.Reset(); j.Status="待转换"; j.Detail="";
@@ -145,7 +145,7 @@ class Engine {
         catch(IOException e){if((e.HResult&65535)==32 || (e.HResult&65535)==33)return true;throw;}
     }
     static string Reason(Exception e,string phase){
-        if(e is TimeoutException)return "转换超时，请用 Word 检查文档后重试";
+
         if(e is UnauthorizedAccessException)return "没有读写权限，请检查文档权限或更换保存位置";
         if(e is FileNotFoundException || e is DirectoryNotFoundException)return "找不到文件或文件夹，请检查路径是否可用";
         if(e is PathTooLongException)return "路径过长，请缩短文件名或选择更短的路径";
@@ -158,7 +158,7 @@ class Engine {
             default:return "转换未完成，请在 Word 中确认文档可以正常打开和导出";
         }
     }
-    public static int MaxWorkers {get{return Environment.ProcessorCount>1?2:1;}}
+    public int MaxWorkers=Environment.ProcessorCount>1?2:1;
     public Slot CreateSlot(){return new Slot(cancellation.Token);}
     public void ConvertJob(Job j,Slot slot){
         j.Clock.Restart();
@@ -171,7 +171,7 @@ class Engine {
                 string tmp=Path.Combine(Path.GetDirectoryName(j.Target),"~wb-"+Guid.NewGuid().ToString("N")+".pdf");
                 try{
                     Report(j,attempt==0?"转换中":"重试中",attempt==0?"":"首次转换未完成，正在自动重试");
-                    string result=slot.ProcessJob(j,tmp,Timeout,Headings,phase=>Phase(j,phase));
+                    string result=slot.ProcessJob(j,tmp,TimeoutSeconds,Headings,phase=>Phase(j,phase));
                     Phase(j,"保存");
                     var bytes=new FileInfo(tmp).Length;
                     var size=bytes<1048576 ? Math.Max(1,Math.Ceiling(bytes/1024.0))+" KB":(bytes/1048576.0).ToString("0.0")+" MB";
@@ -184,6 +184,11 @@ class Engine {
                     if(phase=="保存"&&!Overwrite&&File.Exists(j.Target)){Report(j,"跳过","已出现同名 PDF，保留原文件");return;}
                     slot.Dispose();
                     if(Stop){Report(j,"未转换","已中断，未写入目标 PDF");return;}
+                    if(e.GetBaseException() is TimeoutException){
+                        string step=phase=="导出中"?"导出 PDF":phase=="打开中"?"打开文档":phase=="关闭中"?"关闭文档":phase=="校验中"?"校验 PDF":"启动 Word";
+                        Report(j,"失败",step+"时已达到单份 "+(TimeoutSeconds/60)+" 分钟限时。请点击右上角齿轮，延长限时或减少并行数，再重试。");
+                        return;
+                    }
                     if(attempt==0 && phase!="保存")Report(j,"重试中",Reason(e.GetBaseException(),phase));
                     if(attempt>0||phase=="保存"){Report(j,"失败",Reason(e.GetBaseException(),phase));return;}
                 }finally{try{File.Delete(tmp);}catch{}}

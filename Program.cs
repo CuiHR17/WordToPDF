@@ -46,6 +46,76 @@ class Program{
     readonly LinkedList<Job> pendingJobs=new LinkedList<Job>();
     int lanes;
     StackPanel rows;
+    static readonly int DefaultWorkers=Environment.ProcessorCount>1?2:1;
+    int workers=DefaultWorkers,DurationMinutes=60;
+    string submenu="";
+    bool syncing;
+    static string LimitLabel(int n){return n==0?"不限时":n+" 分钟";}
+    void DisplayLimits(){
+        Text("WorkersValue",workers+" 份");
+        Text("MinutesValue",LimitLabel(DurationMinutes));
+        Text("FineValue",DurationMinutes==0?"":LimitLabel(DurationMinutes));
+        foreach(Button b in Get<StackPanel>("Choices").Children){
+            bool selected=(int)b.Tag==(submenu=="Workers"?workers:DurationMinutes);
+            var row=(DockPanel)b.Content;
+            ((TextBlock)row.Children[0]).Visibility=selected?Visibility.Visible:Visibility.Hidden;
+            b.Foreground=Ink(selected?"#175EAF":"#23354A");
+        }
+    }
+    void HideChoices(){
+        submenu="";
+        Show("ChoiceCard",false);
+        foreach(string name in new[]{"Workers","Minutes"})Button(name).Background=Brushes.Transparent;
+    }
+    void CloseMenu(){
+        HideChoices();Show("SettingsOverlay",false);
+    }
+    void Choices(string name){
+        if(submenu==name || busy)return;
+        HideChoices();submenu=name;
+        bool count=name=="Workers";
+        Button(name).Background=Ink("#EAF0F7");
+        var panel=Get<StackPanel>("Choices");
+        panel.Children.Clear();
+        foreach(int n in count?new[]{1,2,3,4}:new[]{10,30,60,90,120,180,0}){
+            var row=new DockPanel();
+            var mark=new TextBlock{Text="✓",FontSize=15};
+            DockPanel.SetDock(mark,Dock.Right);row.Children.Add(mark);
+            row.Children.Add(new TextBlock{Text=count?n+" 份":LimitLabel(n)});
+            var item=new Button{Content=row,Tag=n,Style=(Style)panel.FindResource("Entry")};
+            item.Click+=delegate{
+                if(count)workers=n;else DurationMinutes=n;
+                DisplayLimits();CloseMenu();Button("Gear").Focus();
+            };
+            panel.Children.Add(item);
+        }
+        Show("FineTune",!count);
+        syncing=true;Get<Slider>("Fine").Value=DurationMinutes==0?180:DurationMinutes;syncing=false;
+        Get<Border>("ChoiceCard").Margin=new Thickness(0,count?49:83,222,0);
+        DisplayLimits();Show("ChoiceCard",true);
+    }
+    void InitLimits(){
+        foreach(string name in new[]{"Workers","Minutes"}){
+            Button(name).MouseEnter+=delegate{Choices(name);};
+            Button(name).Click+=delegate{Choices(name);};
+        }
+        Get<Slider>("Fine").ValueChanged+=delegate{
+            if(syncing)return;
+            DurationMinutes=(int)Get<Slider>("Fine").Value;DisplayLimits();
+        };
+        Button("Defaults").MouseEnter+=delegate{HideChoices();};
+        Button("Defaults").Click+=delegate{workers=DefaultWorkers;DurationMinutes=60;DisplayLimits();CloseMenu();};
+        Button("Gear").Click+=delegate{Show("SettingsOverlay",true);};
+        Get<Border>("Dismiss").MouseLeftButtonDown+=(s,e)=>{e.Handled=true;CloseMenu();};
+        win.Deactivated+=delegate{CloseMenu();};
+        win.PreviewKeyDown+=(s,e)=>{
+            if(!Get<Grid>("SettingsOverlay").IsVisible)return;
+            if(e.Key==System.Windows.Input.Key.Escape){
+                e.Handled=true;CloseMenu();Button("Gear").Focus();
+            }
+        };
+        DisplayLimits();
+    }
     void Init(){
         using(var stream=typeof(Program).Assembly.GetManifestResourceStream("Main.xaml"))win=(Window)XamlReader.Load(stream);
         using(var icon=typeof(Program).Assembly.GetManifestResourceStream("App.ico")){
@@ -53,6 +123,7 @@ class Program{
             RenderOptions.SetBitmapScalingMode(Get<Image>("Logo"),BitmapScalingMode.HighQuality);Get<Image>("Logo").Source=img;win.Icon=img;
         }
         rows=Get<StackPanel>("Rows");
+        InitLimits();
         Get<RadioButton>("Skip").Checked+=delegate{Preview();};
         Get<RadioButton>("Overwrite").Checked+=delegate{Preview();};
         RoutedEventHandler selectFiles=delegate{
@@ -295,6 +366,8 @@ class Program{
     // All queue changes and worker allocation run on the window dispatcher.
     void Enqueue(List<Job> batch,bool retry){
         if(!busy){
+            engine.MaxWorkers=workers;
+            engine.TimeoutSeconds=DurationMinutes*60;
             engine.ResetStop();
             engine.Notify=Event;
         }
@@ -321,7 +394,7 @@ class Program{
                 UpdateRow(job,"未转换","已停止，尚未开始",DateTime.Now.ToString("HH:mm:ss"));
             pendingJobs.Clear();
         }
-        while(lanes<Engine.MaxWorkers && NextJob()!=null){
+        while(lanes<engine.MaxWorkers && NextJob()!=null){
             lanes++;
             RunLane();
         }
@@ -349,6 +422,8 @@ class Program{
     void Stats(){
         int ok=state.Values.Count(s=>s=="成功"),fail=state.Values.Count(s=>s=="失败"),skip=state.Values.Count(s=>s=="跳过"),left=state.Values.Count(s=>s=="未转换");
         int done=ok+fail+skip;
+        Button("Gear").IsEnabled=!busy;
+        if(busy)CloseMenu();
         win.AllowDrop=!busy || !engine.Stop;
         Button("AppendFiles").IsEnabled=win.AllowDrop;
 

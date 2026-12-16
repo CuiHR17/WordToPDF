@@ -2,7 +2,7 @@
 <h1 align="center">WordToPDF</h1>
 <p align="center">在 Windows 上用 Microsoft Word 批量导出 PDF。</p>
 
-[下载 Windows x64 版](https://github.com/CuiHR17/WordToPDF/releases/latest) · [使用说明](使用说明.txt)
+**[下载 Windows x64 版（v1.1 · ZIP）](https://github.com/CuiHR17/WordToPDF/releases/download/v1.1/WordToPDF-v1.1-win-x64.zip)** · [使用说明](使用说明.txt) · [最新版发布页](https://github.com/CuiHR17/WordToPDF/releases/latest)
 
 ## 快速开始
 
@@ -13,7 +13,8 @@
 ## 批量处理
 
 - 点击铅笔按钮可单独指定 PDF 的文件名和保存位置。开始处理前仍可修改排队文件。
-- 支持按 Word 标题生成 PDF 书签。每个窗口最多同时处理两份文档，转换中可以继续追加任务。
+- 支持按 Word 标题生成 PDF 书签。转换中可以继续追加任务。
+- 右上角齿轮可临时调整同时转换份数（1–4 份）及单份限时（10–180 分钟或不限时）。每次启动恢复默认，通常同时处理 2 份，每份 60 分钟。排队不计时。超时后可调整设置再重试。
 - 展开单份文档可查看进度与记录。成功后可以打开 PDF 或在资源管理器中定位。
 - “立即停止”中断当前任务并停止队列，已保存的 PDF 保留。处理问题后可重试未完成项。
 
