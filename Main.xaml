@@ -1,0 +1,63 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WordToPDF   ·   v1.0" Width="880" Height="700" MinWidth="760" MinHeight="605" Background="#F4F6FA" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="#21334C" WindowStartupLocation="CenterScreen" AllowDrop="True">
+<Window.Resources>
+<Style TargetType="Button">
+ <Setter Property="Padding" Value="15,8"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#20456A"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Cursor" Value="Hand"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+ <Border x:Name="face" CornerRadius="6" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="#22274971"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="face" Property="BorderBrush" Value="#1684CD"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="face" Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+<Style TargetType="CheckBox"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="14,0,0,0"/></Style>
+<Style TargetType="RadioButton"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="FontSize" Value="14"/></Style>
+</Window.Resources>
+<Grid Margin="26,21">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<DockPanel Margin="0,0,0,18">
+<Image Name="Logo" Width="48" Height="48" Margin="0,0,13,0"/>
+
+<StackPanel VerticalAlignment="Center">
+<TextBlock FontSize="21" Name="Title" FontWeight="Bold" Text="WordToPDF · Word 批量转 PDF"/>
+<TextBlock Name="Subtitle" Margin="0,3,0,0" Foreground="#586D89" Text="原 Word 文档保持不变，转换前可逐份确认 PDF 保存路径。"/>
+</StackPanel></DockPanel>
+<StackPanel Name="Settings" Grid.Row="1">
+<Border CornerRadius="10" Padding="18,14" Background="White" BorderBrush="#DCE4ED" BorderThickness="1">
+<StackPanel Orientation="Horizontal">
+<TextBlock Text="已有同名 PDF 时" Foreground="#506582"/>
+<RadioButton Name="Skip" GroupName="Conflict" Content="跳过" IsChecked="True" Margin="18,0,0,0"/>
+<RadioButton Name="Overwrite" GroupName="Conflict" Content="覆盖" Margin="22,0,0,0"/>
+<Border Width="1" Height="18" Background="#DCE4ED" Margin="24,0,10,0"/>
+<CheckBox Name="Headings" IsChecked="True" Content="按 Word 标题生成书签"/>
+</StackPanel></Border>
+<DockPanel Margin="0,17,0,10" LastChildFill="False">
+<TextBlock Name="PickTitle" Text="文件列表" FontWeight="Bold" FontSize="15"/>
+<Button Name="Clear" Content="清空" DockPanel.Dock="Right" Margin="0" Padding="12,6"/>
+<Button Name="Files" Content="选择 Word 文件" DockPanel.Dock="Right" Background="#225DB4" Foreground="White" Padding="14,6"/>
+</DockPanel></StackPanel>
+<StackPanel Grid.Row="1" Name="Progress" Visibility="Collapsed">
+<ProgressBar Name="Bar" Height="8" Foreground="#168576" Background="#D7E2F0" BorderThickness="0"/>
+<TextBlock Name="Current" TextWrapping="Wrap" Margin="0,10,0,10" FontSize="14"/>
+<DockPanel Margin="0,0,0,10">
+<Button DockPanel.Dock="Right" Name="AppendFiles" Margin="0" Content="追加文件" Padding="14,6" Background="#225DB4" Foreground="White"/>
+<TextBlock DockPanel.Dock="Left" Text="文件进度" FontWeight="Bold" FontSize="15"/>
+<TextBlock Text="可拖入文件或文件夹继续追加" Margin="14,0,0,0" Foreground="#607898"/>
+</DockPanel>
+</StackPanel>
+<Border Grid.Row="2" Background="White" CornerRadius="10" BorderBrush="#D9E2ED" BorderThickness="1" Padding="6">
+<Grid>
+<ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="Rows"/></ScrollViewer>
+<StackPanel Name="Hint" VerticalAlignment="Center" HorizontalAlignment="Center">
+<TextBlock Text="拖入 Word 文件或文件夹" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+<TextBlock Text="支持 .doc 和 .docx，可一次选择多份" HorizontalAlignment="Center" Margin="0,8,0,0" Foreground="#607898"/>
+</StackPanel>
+</Grid></Border>
+<StackPanel Grid.Row="3" Margin="0,13,0,0">
+<TextBlock Name="Notice" Foreground="#A34913" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
+<DockPanel>
+<Button Name="Start" DockPanel.Dock="Right" Content="开始转换" Background="#1658AC" Foreground="White" Margin="0" Padding="23,10"/>
+<Button Name="Stop" DockPanel.Dock="Right" Content="立即停止" Background="#BD302D" Foreground="White" ToolTip="中断正在转换的文档，停止后续任务" Margin="0" Visibility="Collapsed"/>
+<Button Name="Retry" DockPanel.Dock="Right" Content="重试未完成项" Visibility="Collapsed"/>
+<Button Name="Back" DockPanel.Dock="Right" Content="返回文件列表" Visibility="Collapsed"/>
+<TextBlock Name="Summary" FontSize="14" TextWrapping="Wrap"/>
+</DockPanel></StackPanel>
+</Grid></Window>

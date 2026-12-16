@@ -1,0 +1,12 @@
+# Only reviewed source files and product assets belong in this repository.
+*
+!/.gitignore
+!/App.ico
+!/Logo.png
+!/Build.ps1
+!/Engine.cs
+!/Main.xaml
+!/Program.cs
+!/Worker.cs
+!/README.md
+!/使用说明.txt
